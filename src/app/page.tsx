@@ -1,121 +1,326 @@
-// src/app/page.tsx
+import Image from 'next/image';
 import Link from 'next/link';
-import { getProjects, getNotes } from './actions';
+import NotesFilter from './NotesFilter';
+import { getNotes, getProjects, getResearchItems } from '@/src/lib/data';
+import {
+  detailHref,
+  formatDate,
+  langHref,
+  localizeNote,
+  localizeProject,
+  localizeResearch,
+  normalizeLang,
+} from '@/src/lib/i18n';
+import type { Lang, Note, Project, ResearchItem } from '@/src/lib/types';
 
-export const revalidate = 0; // 每次都讀取最新資料
+export const revalidate = 0;
 
-export default async function HomePage() {
-  const projects = await getProjects();
-  const notes = await getNotes();
+const email = 'oliver0909072385@gmail.com';
+
+type HomeCopy = Record<string, string | string[]>;
+
+const copy = {
+  en: {
+    about: 'About',
+    research: 'Research',
+    projects: 'Projects',
+    notes: 'Notes',
+    contact: 'Contact',
+    admin: 'Admin',
+    hello: "Hello, I'm Oliver Chen.",
+    intro: "I'm Ching-Chi Chen, an undergraduate student at National Changhua University of Education.",
+    detail:
+      'I use this portfolio to organize projects, research directions, and learning notes from engineering practice.',
+    photo: 'Photo',
+    contactMe: 'Contact Me',
+    viewMore: 'View More',
+    learningTitle: 'Current learning',
+    learningItems: ['Web development', 'System design', 'Liquid-cooling control', 'Digital logic'],
+    researchTitle: 'Current Research',
+    projectsTitle: 'Projects',
+    notesTitle: 'Notes',
+    contactTitle: 'Contact',
+    contactText: 'For project discussion, portfolio feedback, or research exchange, reach me by email.',
+    emailAction: 'Email',
+    emptyResearch: 'Research projects will appear here.',
+    emptyProjects: 'Projects will appear here.',
+    emptyNotes: 'Notes will appear here.',
+    readMore: 'Read more',
+    updated: 'Updated',
+    footer: 'Oliver Chen © 2026. Student portfolio.',
+  },
+  zh: {
+    about: '關於我',
+    research: '研究',
+    projects: '專案',
+    notes: '筆記',
+    contact: '聯絡',
+    admin: '後台',
+    hello: "Hello, I'm Oliver Chen.",
+    intro: '我是陳慶錡，目前就讀於國立彰化師範大學。',
+    detail: '這個網站整理我的專案、研究方向與學習筆記，記錄從課程到實作的累積。',
+    photo: '照片',
+    contactMe: '聯絡我',
+    viewMore: '查看更多',
+    learningTitle: '目前學習方向',
+    learningItems: ['Web 開發', '系統設計', '液冷控制', '數位邏輯'],
+    researchTitle: '目前研究',
+    projectsTitle: '專案',
+    notesTitle: '筆記',
+    contactTitle: '聯絡',
+    contactText: '若想交流專案、作品集回饋或研究方向，可以透過 Email 聯絡我。',
+    emailAction: 'Email',
+    emptyResearch: '研究專案會顯示在這裡。',
+    emptyProjects: '專案會顯示在這裡。',
+    emptyNotes: '筆記會顯示在這裡。',
+    readMore: '閱讀更多',
+    updated: '更新',
+    footer: 'Oliver Chen © 2026. 學生作品集。',
+  },
+} satisfies Record<Lang, HomeCopy>;
+
+function Nav({ lang }: { lang: Lang }) {
+  const t = copy[lang];
 
   return (
-    <div className="min-h-screen bg-white text-[#1d1d1f] antialiased">
-      
-      {/* 1. 導航列 Navbar */}
-      <nav className="sticky top-0 z-50 backdrop-blur-md bg-white/70 border-b border-[#f5f5f7] px-8 py-4 flex justify-between items-center">
-        <div className="font-bold text-xl tracking-tight hover:opacity-80 cursor-pointer">Oliver Chen</div>
-        <div className="flex gap-8 text-sm font-medium text-[#86868b]">
-          <a href="#projects" className="hover:text-[#1d1d1f] transition-colors">PROJECTS</a>
-          <a href="#research" className="hover:text-[#1d1d1f] transition-colors">RESEARCH</a>
-          <a href="#notes" className="hover:text-[#1d1d1f] transition-colors">NOTES</a>
-          <Link href="/admin" className="hover:text-[#0071e3] text-xs font-semibold border border-[#0071e3] px-2 py-1 rounded">管理後台</Link>
-        </div>
-      </nav>
+    <nav className="home-nav">
+      <Link href={langHref(lang)} className="home-brand">
+        Oliver Chen
+      </Link>
 
-      {/* 2. 蘋果風 英雄區 Hero Section */}
-      <section className="max-w-4xl mx-auto text-center pt-32 pb-24 px-6">
-        <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
-          Building scalable things for real people.
-        </h1>
-        <p className="text-xl md:text-2xl text-[#86868b] font-normal max-w-2xl mx-auto leading-relaxed">
-          系統工程師 | 專注於硬軟體整合、機台液冷循環控制與分布式系統研究。
-        </p>
-        <div className="mt-10 text-sm text-[#86868b] tracking-widest animate-pulse">
-          EXPLORE MY WORK ↓
+      <div className="home-nav-links">
+        <a href={langHref(lang, '#about')}>{t.about}</a>
+        <a href={langHref(lang, '#research')}>{t.research}</a>
+        <a href={langHref(lang, '#projects')}>{t.projects}</a>
+        <a href={langHref(lang, '#notes')}>{t.notes}</a>
+        <a href={langHref(lang, '#contact')}>{t.contact}</a>
+      </div>
+
+      <div className="home-actions">
+        <Link className={lang === 'en' ? 'lang-link active' : 'lang-link'} href={langHref('en')}>
+          EN
+        </Link>
+        <Link className={lang === 'zh' ? 'lang-link active' : 'lang-link'} href={langHref('zh')}>
+          中文
+        </Link>
+        <Link className="admin-link-block" href={`/admin?lang=${lang}`}>
+          {t.admin}
+        </Link>
+      </div>
+    </nav>
+  );
+}
+
+function Hero({ lang }: { lang: Lang }) {
+  const t = copy[lang];
+
+  return (
+    <section id="about" className="home-hero">
+      <div className="portrait-frame">
+        <Image
+          src="/images/oliver-chen.jpg"
+          alt={t.photo}
+          width={3888}
+          height={5184}
+          priority
+        />
+      </div>
+
+      <div className="hero-copy">
+        <p className="section-kicker">{t.about}</p>
+        <h1>{t.hello}</h1>
+        <p className="hero-lead">{t.intro}</p>
+        <p>{t.detail}</p>
+        <div className="learning-panel" aria-label={t.learningTitle}>
+          <span>{t.learningTitle}</span>
+          <div>
+            {t.learningItems.map((item) => (
+              <strong key={item}>{item}</strong>
+            ))}
+          </div>
+        </div>
+        <div className="hero-buttons">
+          <a className="home-button" href={langHref(lang, '#contact')}>
+            {t.contactMe}
+          </a>
+          <a className="home-button ghost" href={langHref(lang, '#research')}>
+            {t.viewMore}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Research({ researchItems, lang }: { researchItems: ResearchItem[]; lang: Lang }) {
+  const t = copy[lang];
+
+  return (
+    <section id="research" className="home-section">
+      <div className="section-heading">
+        <p className="section-kicker">{t.research}</p>
+        <h2>{t.researchTitle}</h2>
+      </div>
+
+      {researchItems.length === 0 ? (
+        <p className="minimal-empty">{t.emptyResearch}</p>
+      ) : (
+        <div className="minimal-grid">
+          {researchItems.map((rawItem) => {
+            const item = localizeResearch(rawItem, lang);
+
+            return (
+              <Link
+                className="minimal-card research-card"
+                href={detailHref(`/research/${item.id}`, lang)}
+                key={item.id}
+              >
+                <span>{item.field}</span>
+                <h3>{item.title}</h3>
+                <p>{item.summary}</p>
+                <div className="card-footer">
+                  <strong>{t.readMore}</strong>
+                  <time>
+                    {t.updated} {formatDate(item.updated_at || item.created_at, lang)}
+                  </time>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Projects({ projects, lang }: { projects: Project[]; lang: Lang }) {
+  const t = copy[lang];
+
+  return (
+    <section id="projects" className="home-section">
+      <div className="section-heading">
+        <p className="section-kicker">{t.projects}</p>
+        <h2>{t.projectsTitle}</h2>
+      </div>
+
+      {projects.length === 0 ? (
+        <p className="minimal-empty">{t.emptyProjects}</p>
+      ) : (
+        <div className="minimal-grid two">
+          {projects.map((rawProject) => {
+            const project = localizeProject(rawProject, lang);
+
+            return (
+              <Link
+                className="minimal-card project"
+                href={detailHref(`/projects/${project.id}`, lang)}
+                key={project.id}
+              >
+                <div className="project-media">
+                  {project.image_url ? (
+                    <Image
+                      src={project.image_url}
+                      alt={project.title}
+                      width={1200}
+                      height={675}
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="media-fallback">
+                      <span>{project.category}</span>
+                    </div>
+                  )}
+                </div>
+                <span>{project.category}</span>
+                <h3>{project.title}</h3>
+                <p>{project.subtitle}</p>
+                <strong>{t.readMore}</strong>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Notes({ notes, lang }: { notes: Note[]; lang: Lang }) {
+  const t = copy[lang];
+  const localizedNotes = notes.map((note) => localizeNote(note, lang));
+
+  return (
+    <section id="notes" className="home-section">
+      <div className="section-heading">
+        <p className="section-kicker">{t.notes}</p>
+        <h2>{t.notesTitle}</h2>
+      </div>
+
+      {notes.length === 0 ? (
+        <p className="minimal-empty">{t.emptyNotes}</p>
+      ) : (
+        <NotesFilter notes={localizedNotes} lang={lang} />
+      )}
+    </section>
+  );
+}
+
+function Contact({ lang }: { lang: Lang }) {
+  const t = copy[lang];
+
+  return (
+    <>
+      <section id="contact" className="home-contact">
+        <div>
+          <p className="section-kicker">{t.contact}</p>
+          <h2>{t.contactTitle}</h2>
+          <p>{t.contactText}</p>
+        </div>
+        <div className="contact-actions">
+          <a className="email-action" href={`mailto:${email}`}>
+            <strong>{t.emailAction}</strong>
+            <span>{email}</span>
+          </a>
+          <a href="https://github.com/OliverCC519" rel="noreferrer" target="_blank">
+            GitHub
+          </a>
+          <a
+            href="https://www.linkedin.com/in/%E6%85%B6%E9%8C%A1-%E9%99%B3-65b171370"
+            rel="noreferrer"
+            target="_blank"
+          >
+            LinkedIn
+          </a>
         </div>
       </section>
 
-      {/* 3. 雙欄排版區 */}
-      <main className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-3 gap-12 pb-24">
-        
-        {/* 左側：專案展示 */}
-        <section id="projects" className="lg:col-span-2 space-y-8">
-          <h2 className="text-xs font-bold tracking-widest text-[#86868b] uppercase">Recent Projects</h2>
-          {projects.length === 0 ? (
-            <p className="text-[#86868b] text-sm">目前尚無專案，請登入後台新增。</p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {projects.map((project: any) => (
-                <Link 
-                  href={`/projects/${project.id}`}
-                  key={project.id} 
-                  className="group bg-[#f5f5f7] rounded-2xl p-6 border border-transparent hover:border-[#e8e8ed] transition-all duration-300 hover:-translate-y-1 hover:shadow-sm cursor-pointer block text-left"
-                >
-                  <div className="h-40 bg-[#e8e8ed] rounded-xl mb-6 flex items-center justify-center text-xs text-[#86868b] group-hover:scale-[1.02] transition-transform duration-300 overflow-hidden">
-                    {project.image_url ? (
-                      <img src={project.image_url} alt={project.title} className="w-full h-full object-cover" />
-                    ) : (
-                      <span>[ 項目預覽圖 ]</span>
-                    )}
-                  </div>
-                  <span className="text-xs font-semibold text-[#0071e3] bg-blue-50 px-2 py-1 rounded-md">{project.category}</span>
-                  <h3 className="text-xl font-bold mt-3 mb-2 text-[#1d1d1f]">{project.title}</h3>
-                  <p className="text-sm text-[#86868b] mb-4 line-clamp-2">{project.subtitle}</p>
-                  <span className="text-sm font-medium text-[#0071e3] inline-flex items-center group-hover:underline">
-                    Read Details <span className="ml-1">→</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 右側：研究與筆記 */}
-        <section className="space-y-12">
-          {/* 研究摘要 */}
-          <div id="research" className="space-y-4">
-            <h2 className="text-xs font-bold tracking-widest text-[#86868b] uppercase">Current Research</h2>
-            <div className="bg-[#f5f5f7] rounded-2xl p-6 border border-[#e8e8ed]">
-              <h3 className="font-bold text-base mb-3">AI 機台液冷與熱力動態學</h3>
-              <p className="text-sm text-[#86868b] leading-relaxed">
-                研究高運算密度 GPU 集群的水冷散熱迴路與動態流量控制，實現系統效率最大化。
-              </p>
-            </div>
-          </div>
-
-          {/* 最新筆記 */}
-          <div id="notes" className="space-y-4">
-            <h2 className="text-xs font-bold tracking-widest text-[#86868b] uppercase">Latest Notes</h2>
-            {notes.length === 0 ? (
-              <p className="text-[#86868b] text-sm">目前尚無筆記。</p>
-            ) : (
-              <div className="space-y-3">
-                {notes.map((note: any) => (
-                  <Link 
-                    href={`/notes/${note.id}`}
-                    key={note.id} 
-                    className="block p-4 rounded-xl border border-[#f5f5f7] hover:bg-[#f5f5f7] transition-colors cursor-pointer group text-left"
-                  >
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-xs text-[#86868b]">
-                        {new Date(note.created_at).toLocaleDateString('zh-TW')}
-                      </span>
-                      <span className="text-[10px] font-medium bg-[#e8e8ed] text-[#1d1d1f] px-2 py-0.5 rounded-full">{note.tag}</span>
-                    </div>
-                    <h4 className="font-bold text-sm text-[#1d1d1f] group-hover:text-[#0071e3] transition-colors line-clamp-1">{note.title}</h4>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-      </main>
-
-      {/* 4. 底部 Footer */}
-      <footer className="border-t border-[#f5f5f7] py-8 text-center text-xs text-[#86868b] bg-[#f5f5f7]/50">
-        <p>Connect: <a href="[https://github.com](https://github.com)" className="underline hover:text-[#1d1d1f]">GitHub</a> · <a href="[https://linkedin.com](https://linkedin.com)" className="underline hover:text-[#1d1d1f]">LinkedIn</a> · oliver0909072385@gmail.com</p>
+      <footer className="home-footer">
+        <p>{t.footer}</p>
       </footer>
-    </div>
+    </>
+  );
+}
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
+  const params = await searchParams;
+  const lang = normalizeLang(params.lang);
+  const [projects, notes, researchItems] = await Promise.all([
+    getProjects(),
+    getNotes(),
+    getResearchItems(),
+  ]);
+
+  return (
+    <main className="home-page">
+      <Nav lang={lang} />
+      <Hero lang={lang} />
+      <Research researchItems={researchItems} lang={lang} />
+      <Projects projects={projects} lang={lang} />
+      <Notes notes={notes} lang={lang} />
+      <Contact lang={lang} />
+    </main>
   );
 }
