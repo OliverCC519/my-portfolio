@@ -1,13 +1,9 @@
-// src/app/layout.tsx
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"] });
+import type { Metadata } from 'next';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: "Oliver Chen | Portfolio",
-  description: "Apple & Google style professional portfolio.",
+  title: 'Oliver Chen | Systems Engineering Portfolio',
+  description: 'Portfolio for systems engineering, liquid-cooling control, and distributed systems work.',
 };
 
 export default function RootLayout({
@@ -16,10 +12,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-TW" className="scroll-smooth">
-      <body className={`${inter.className} selection:bg-[#0071e3] selection:text-white bg-white`}>
-        {children}
-      </body>
+    <html lang="en" className="scroll-smooth">
+      <body className="selection:bg-[#2563EB] selection:text-white">{children}</body>
     </html>
   );
 }
